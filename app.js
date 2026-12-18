@@ -39,9 +39,7 @@ function status(p) {
 const STATUS = { open: "참여자 찾는 중", working: "풀이 중", solved: "해결됨", closed: "모집 마감" };
 
 /* 조각 */
-const circle = `<svg class="mark" viewBox="0 0 60 60" aria-hidden="true"><path d="M37 7C20 2 6 13 6 30c0 15 12 25 26 24 15-1 24-13 22-27C52 14 41 5 25 8"/></svg>`;
-const number = p => `<span class="q-no">${p.id}.${p.solved ? circle : ""}</span>`;
-const pts = p => p.reward ? ` <span class="pts">[${esc(p.reward)}]</span>` : "";
+const badge = p => `<span class="badge ${status(p)}">${dueText(p)}</span>`;
 function dueText(p) {
   const s = status(p);
   if (s !== "open") return STATUS[s];
@@ -51,19 +49,18 @@ function dueText(p) {
 function seatList(p, preview) {
   const st = status(p);
   return `<ul class="seats">${seatsOf(p).map(s => {
-    let cell;
-    if (s.who) cell = `<span class="blank pen">${esc(s.who)}</span>`;
-    else if (s.wait) cell = `<span class="blank wait">검토 중</span>`;
-    else if (preview || st !== "open") cell = `<span class="blank"><span class="hint" style="margin:0">빈자리</span></span>`;
-    else cell = `<a class="blank" href="#/apply/${p.id}/${s.i}" aria-label="${esc(s.role)} 자리에 지원하기">지원하기</a>`;
-    return `<li><span>${esc(s.role)}</span>${cell}</li>`;
+    const body = (cls, t) => `<li><div class="seat ${cls}"><span>${esc(s.role)}</span><small>${esc(t)}</small></div></li>`;
+    if (s.who) return body("taken", s.who);
+    if (s.wait) return body("wait", "검토 중");
+    if (preview || st !== "open") return body("empty", "빈자리");
+    return `<li><a class="seat open" href="#/apply/${p.id}/${s.i}" aria-label="${esc(s.role)} 자리에 지원하기"><span>${esc(s.role)}</span><small>지원하기</small></a></li>`;
   }).join("")}</ul>`;
 }
-function question(p, extra = "") {
-  return `<article class="q">${number(p)}<div>
-    <h3 class="q-t"><a href="#/p/${p.id}">${esc(p.title)}</a>${pts(p)}</h3>
-    <p class="q-meta">${esc(p.org)}, ${esc(p.field)}<br>${dueText(p)}</p>
-    ${seatList(p)}${extra}</div></article>`;
+function question(p, extra = "", big = false) {
+  return `<article class="q${big ? " big" : ""}"><div class="q-main">
+    ${badge(p)}<h3><a href="#/p/${p.id}">${esc(p.title)}</a></h3>
+    <p class="q-meta">${esc(p.org)}<br>${esc(p.field)}${p.reward ? `, 지원 규모 ${esc(p.reward)}` : ""}</p>${extra}</div>
+    ${seatList(p)}</article>`;
 }
 const opts = (list, v) => list.map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("");
 
@@ -86,18 +83,18 @@ function drawResults() {
   });
   $("#results").innerHTML = r.length
     ? `<p class="count">${r.length}개 문제</p><div class="sheet">${r.map(p => question(p)).join("")}</div>`
-    : `<div class="empty"><p>조건에 맞는 문제가 없습니다. 검색어를 줄이거나 조건을 풀어 보세요.</p><button type="button" class="btn plain" data-act="clear">조건 모두 지우기</button></div>`;
+    : `<div class="none"><p>조건에 맞는 문제가 없습니다. 검색어를 줄이거나 조건을 풀어 보세요.</p><button type="button" class="btn plain" data-act="clear">조건 모두 지우기</button></div>`;
 }
 function home() {
   const f = all().find(p => status(p) === "open") || all()[0];
   main.innerHTML = `<div class="hero"><div>
-      <h1 tabindex="-1">현장에서 못 푼 문제, 함께 풀 사람을 찾습니다</h1>
-      <p class="lead">기업과 기관은 혼자 풀기 어려운 문제를 올리고, 대학과 산학연의 연구자와 기술자는 자기가 채울 수 있는 빈칸에 지원합니다.</p>
+      <h1 tabindex="-1">현장의 난제에 맞는 팀을 만듭니다</h1>
+      <p class="lead">기업과 기관은 혼자 풀기 어려운 문제를 올리고, 대학과 산학연의 연구자와 기술자는 자기가 맡을 수 있는 자리에 지원합니다.</p>
       <div class="actions"><a class="btn" href="#/new">문제 등록</a><a class="btn plain" href="#/list">문제 보기</a></div>
-    </div><div>${question(f)}</div></div>
+    </div><div>${question(f, "", true)}</div></div>
     <div class="ways">
-      <section><h2>문제가 있는 기업·기관</h2><ol><li>막힌 상황과 지금까지 해 본 것을 적습니다.</li><li>필요한 사람을 빈칸으로 만듭니다.</li><li>지원자를 검토해 팀을 꾸립니다.</li></ol></section>
-      <section><h2>풀 수 있는 대학·산학연</h2><ol><li>분야나 기술로 문제를 찾습니다.</li><li>맡을 수 있는 빈칸을 골라 접근 방법을 적습니다.</li><li>참여가 확정되면 자료를 받아 풀이를 시작합니다.</li></ol></section>
+      <section><h2>문제가 있는 기업·기관</h2><ol><li>막힌 상황과 지금까지 해 본 것을 적습니다.</li><li>필요한 역할마다 빈자리를 만듭니다.</li><li>지원자를 검토해 팀을 꾸립니다.</li></ol></section>
+      <section><h2>풀 수 있는 대학·산학연</h2><ol><li>분야나 기술로 문제를 찾습니다.</li><li>맡을 수 있는 자리를 골라 접근 방법을 적습니다.</li><li>참여가 확정되면 자료를 받아 풀이를 시작합니다.</li></ol></section>
     </div>${listBlock("h2")}`;
   drawResults();
 }
@@ -111,13 +108,13 @@ function detail(id) {
   const mine = db.posts.includes(p), apps = db.apps.filter(a => a.pid === p.id);
   const sec = (h, t) => t ? `<section><h2>${h}</h2><p>${esc(t)}</p></section>` : "";
   main.innerHTML = `<div class="page"><a href="#/list">문제 목록</a>
-    <article class="q detail-q">${number(p)}<div><h1 tabindex="-1">${esc(p.title)}${pts(p)}</h1><p class="q-meta">${esc(p.org)}</p></div></article>
-    <div class="split" style="border-top-width:1px"><div class="body">
+    <header class="detail-h">${badge(p)}<h1 tabindex="-1">${esc(p.title)}</h1><p class="q-meta">${esc(p.org)}</p></header>
+    <section class="team"><h2>함께 풀 사람</h2>${seatList(p)}</section>
+    <div class="split"><div class="body">
       ${p.answer ? `<section class="answer"><h2>풀이 결과</h2><p>${esc(p.answer)}</p></section>` : ""}
       ${sec("문제 상황", p.situation)}${sec("지금까지 해 본 것", p.tried)}${sec("해결로 인정하는 기준", p.goal)}${sec("제공하는 자료와 장비", p.gives)}
       ${mine ? manage(p, apps) : ""}
     </div><aside class="side">
-      <div class="box"><h2>함께 풀 사람</h2>${seatList(p)}</div>
       <dl class="facts"><dt>상태</dt><dd>${STATUS[status(p)]}</dd><dt>모집 마감</dt><dd>${fmt(p.due)}</dd><dt>지원 규모</dt><dd>${esc(p.reward || "협의")}</dd><dt>분야</dt><dd>${esc(p.field)}</dd><dt>기관 유형</dt><dd>${esc(p.orgType)}</dd><dt>공개 범위</dt><dd>${esc(SECRECY[p.secrecy])}</dd></dl>
     </aside></div></div>`;
 }
@@ -125,7 +122,7 @@ function manage(p, apps) {
   const rows = apps.map(a => `<li><strong>${esc(a.name)}</strong> (${esc(a.aff)}, ${esc(a.type)})<br>${esc(p.seats[a.seat].role)} 자리<p>${esc(a.plan)}</p>${a.state === "wait"
     ? `<div class="actions"><button type="button" class="btn small" data-act="yes" data-id="${a.id}">참여 확정</button><button type="button" class="btn plain small" data-act="no" data-id="${a.id}">거절</button></div>`
     : stateText(a)}</li>`).join("");
-  return `<section><h2>지원자 관리</h2>${rows ? `<ul class="apps">${rows}</ul>` : `<p>아직 지원자가 없습니다. 테스트하려면 빈칸의 지원하기를 눌러 직접 지원해 보세요.</p>`}</section>
+  return `<section><h2>지원자 관리</h2>${rows ? `<ul class="apps">${rows}</ul>` : `<p>아직 지원자가 없습니다. 테스트하려면 빈자리의 지원하기를 눌러 직접 지원해 보세요.</p>`}</section>
     ${p.solved ? "" : `<section><h2>문제가 풀렸나요?</h2><div class="actions"><button type="button" class="btn plain" data-act="solve" data-id="${p.id}">해결됨으로 표시</button></div></section>`}`;
 }
 const stateText = a => ({ wait: `<span class="state">검토 중</span>`, yes: `<span class="state yes">참여 확정</span>`, no: `<span class="state no">거절됨</span>` }[a.state]);
@@ -144,7 +141,7 @@ function apply(id, i) {
     ${field("type", "소속 유형", `<select id="type" name="type">${opts(["대학", "연구기관", "기업", "개인 전문가"])}</select>`)}
     ${field("plan", "접근 방법", area("plan", 1), "비슷한 문제를 다뤄 본 경험이 있다면 함께 적어 주세요.")}
     <button class="btn">지원하기</button></form>
-  <aside class="side"><h2>지원하는 문제</h2><div class="q">${number(p)}<div><p class="q-t">${esc(p.title)}${pts(p)}</p><p class="q-meta">${esc(p.org)}</p></div></div></aside></div></div>`;
+  <aside class="side"><h2>지원하는 문제</h2><div class="box"><p class="t">${esc(p.title)}</p><p class="q-meta">${esc(p.org)}</p><p>${esc(p.situation)}</p></div></aside></div></div>`;
 }
 
 const roleRow = (v = "") => `<div class="rolerow"><input class="role" maxlength="20" aria-label="필요한 역할" placeholder="예: 영상 인식 연구" value="${esc(v)}"><button type="button" class="linkish" data-act="delrole">삭제</button></div>`;
@@ -158,7 +155,7 @@ function create() {
     ${field("tried", "지금까지 해 본 것 (선택)", area("tried"))}
     ${field("goal", "해결로 인정하는 기준", area("goal", 1), "가능하면 숫자로 적어 주세요. 예: 오검출 5% 이하")}
     ${field("gives", "제공하는 자료와 장비 (선택)", text("gives", { max: 200 }))}
-    <div class="f"><span class="lab">함께 풀 사람</span><p class="hint">역할마다 빈칸이 하나씩 생깁니다. 5개까지 만들 수 있습니다.</p><div id="roles">${roleRow()}${roleRow()}</div><button type="button" class="linkish" data-act="addrole">역할 추가</button></div>
+    <div class="f"><span class="lab">함께 풀 사람</span><p class="hint">역할마다 빈자리가 하나씩 생깁니다. 5개까지 만들 수 있습니다.</p><div id="roles">${roleRow()}${roleRow()}</div><button type="button" class="linkish" data-act="addrole">역할 추가</button></div>
     <div class="two">${field("reward", "지원 규모 (선택)", text("reward", { max: 20 }), "예: 3,000만원, 협의")}${field("due", "모집 마감일", text("due", { type: "date", req: 1, value: shift(30), min: shift(0) }), "오늘 이후 날짜")}</div>
     ${field("secrecy", "공개 범위", `<select id="secrecy" name="secrecy">${Object.entries(SECRECY).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>`)}
     <button class="btn">문제 등록</button></form>
@@ -174,7 +171,7 @@ function readNew() {
 function preview() {
   const p = readNew(); if (!p.due) p.due = shift(0);
   if (!p.seats.length) p.seats = [{ role: "필요한 역할", who: "" }];
-  $("#preview").innerHTML = `<div class="q">${number(p)}<div><p class="q-t">${esc(p.title || "문제 한 줄이 여기에 표시됩니다.")}${pts(p)}</p><p class="q-meta">${esc(p.org || "기관 이름")}, ${esc(p.field)}<br>${dueText(p)}</p>${seatList(p, true)}</div></div>`;
+  $("#preview").innerHTML = `${badge(p)}<p class="t">${esc(p.title || "문제 한 줄이 여기에 표시됩니다")}</p><p class="q-meta">${esc(p.org || "기관 이름")}<br>${esc(p.field)}${p.reward ? `, 지원 규모 ${esc(p.reward)}` : ""}</p>${seatList(p, true)}`;
 }
 
 function my() {
@@ -184,7 +181,7 @@ function my() {
       const n = db.apps.filter(a => a.pid === p.id && a.state === "wait").length;
       return question(p, `<p><a href="#/p/${p.id}">${n ? `검토할 지원자 ${n}명` : "지원자 관리"}</a></p>`);
     }).join("") : `<p>등록한 문제가 없습니다.</p><a class="btn" href="#/new">문제 등록</a>`}
-    <h2>지원한 문제</h2>${apps.length ? `<ul class="apps">${apps.map(({ a, p }) => `<li><a href="#/p/${p.id}">${p.id}. ${esc(p.title)}</a><p>${esc(p.seats[a.seat].role)} 자리, ${stateText(a)}</p>${a.state === "wait" ? `<button type="button" class="linkish" data-act="cancel" data-id="${a.id}">지원 취소</button>` : ""}</li>`).join("")}</ul>` : `<p>지원한 문제가 없습니다.</p><a class="btn plain" href="#/list">문제 보기</a>`}</div>`;
+    <h2>지원한 문제</h2>${apps.length ? `<ul class="apps">${apps.map(({ a, p }) => `<li><a href="#/p/${p.id}">${esc(p.title)}</a><p>${esc(p.seats[a.seat].role)} 자리, ${stateText(a)}</p>${a.state === "wait" ? `<button type="button" class="linkish" data-act="cancel" data-id="${a.id}">지원 취소</button>` : ""}</li>`).join("")}</ul>` : `<p>지원한 문제가 없습니다.</p><a class="btn plain" href="#/list">문제 보기</a>`}</div>`;
 }
 
 /* 이동 */
