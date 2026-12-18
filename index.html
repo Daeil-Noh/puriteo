@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>풀이터 - 현장의 난제와 풀 사람을 잇는 곳</title>
+<meta name="description" content="기업과 기관이 풀기 어려운 문제를 등록하고, 대학과 산학연에서 함께 풀 사람을 찾는 플랫폼의 테스트 페이지입니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231b3fb8'/%3E%3Cpath d='M12 6q-6 10 0 20M20 6q6 10 0 20' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@700;800&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<p class="testbar">테스트 페이지입니다. 문제는 모두 가상의 예시이고, 입력한 내용은 이 브라우저에만 저장됩니다.</p>
+<header class="top">
+  <a class="brand" href="#/">풀이터</a>
+  <nav aria-label="주 메뉴">
+    <a href="#/list">문제 보기</a>
+    <a href="#/my">내 활동</a>
+    <a href="#/new" class="btn">문제 등록</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer>
+  <p>풀이터(가칭) 테스트 페이지</p>
+  <button type="button" class="linkish" data-act="reset">테스트 데이터 초기화</button>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>이 페이지를 사용하려면 자바스크립트를 켜 주세요.</noscript>
+<script src="problems.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
